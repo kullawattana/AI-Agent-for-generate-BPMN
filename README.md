@@ -1,15 +1,15 @@
 # AI-Agent
 
-โปรเจกต์ตัวอย่างการสร้าง `Supervisor Agent` และ `Sub-agent` 3 ตัวด้วย LangChain
+An example project demonstrating a LangChain `Supervisor Agent` with 3 `Sub-agents`.
 
 ## Architecture
 
-- Supervisor Agent: ตัดสินใจว่าจะมอบหมายงานให้ sub-agent ตัวใด
-- Sub-agent 1 (`planner`): วางแผนและแตกงานเป็นขั้นตอน
-- Sub-agent 2 (`researcher`): วิเคราะห์บริบท สมมติฐาน และช่องว่างข้อมูล
-- Sub-agent 3 (`critic`): รีวิวความเสี่ยง จุดอ่อน และข้อเสนอปรับปรุง
+- Supervisor Agent: Decides which sub-agent should handle each task.
+- Sub-agent 1 (`planner`): Creates plans and breaks work into clear steps.
+- Sub-agent 2 (`researcher`): Analyzes context, assumptions, and information gaps.
+- Sub-agent 3 (`critic`): Reviews risks, weaknesses, and improvement opportunities.
 
-Supervisor จะเรียก sub-agent ผ่าน `tool calling` ของ LangChain แล้วสรุปผลลัพธ์กลับเป็นคำตอบเดียว
+The Supervisor calls sub-agents through LangChain `tool calling` and then synthesizes a single final response.
 
 ## Project Structure
 
@@ -24,9 +24,9 @@ Supervisor จะเรียก sub-agent ผ่าน `tool calling` ของ
 
 ## Setup
 
-1. สร้าง virtual environment
-2. ติดตั้ง dependencies
-3. ตั้งค่า `OPENAI_API_KEY`
+1. Create a virtual environment
+2. Install dependencies
+3. Configure `OPENAI_API_KEY`
 
 ```bash
 python -m venv .venv
@@ -35,7 +35,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-แก้ค่าในไฟล์ `.env`:
+Update your `.env` file:
 
 ```env
 OPENAI_API_KEY=your_openai_api_key_here
@@ -44,17 +44,17 @@ OPENAI_API_KEY=your_openai_api_key_here
 ## Run
 
 ```bash
-python src/main.py "ช่วยวางแผนเปิดร้านกาแฟขนาดเล็ก พร้อมประเมินความเสี่ยง"
+python src/main.py "Help me create a plan for opening a small coffee shop and assess the risks."
 ```
 
-เลือกโมเดล/อุณหภูมิได้:
+You can choose model and temperature:
 
 ```bash
-python src/main.py "ออกแบบแผนการเรียน AI 3 เดือน" --model gpt-4o-mini --temperature 0.2
+python src/main.py "Design a 3-month AI learning plan." --model gpt-4o-mini --temperature 0.2
 ```
 
-ปิด log ภายในเอเจนต์:
+Disable internal agent logs:
 
 ```bash
-python src/main.py "สรุปแผนการทำโปรเจกต์" --quiet
+python src/main.py "Summarize a practical project execution plan." --quiet
 ```
