@@ -1,43 +1,43 @@
-# แนวทางสร้าง Multi-Agent สำหรับ Generate BPMN Flow
+# Multi-Agent Approach For BPMN Flow Generation
 
-เอกสารนี้สรุปวิธีออกแบบระบบ Multi-Agent สำหรับรับ requirement ภาษาคน แล้วสร้าง BPMN 2.0 XML ที่ตรวจสอบได้และพร้อมใช้งาน
+This document summarizes a multi-agent design for turning natural-language business requirements into valid, usable BPMN 2.0 XML.
 
-## 1) เป้าหมาย
+## 1) Goals
 
-- รับโจทย์กระบวนการธุรกิจจากผู้ใช้
-- แปลงเป็น BPMN flow แบบมีโครงสร้าง
-- ตรวจสอบความถูกต้องของ BPMN ก่อนส่งผลลัพธ์
-- ลดงานแก้มือด้วยรอบการตรวจและแก้ไขอัตโนมัติ
+- Accept business process requirements from the user.
+- Transform them into a structured BPMN flow.
+- Validate BPMN correctness before returning the result.
+- Reduce manual rework through automated validation and refinement loops.
 
-## 2) สถาปัตยกรรมที่แนะนำ
+## 2) Recommended Architecture
 
-ใช้ 4 บทบาทหลักภายใต้ Supervisor
+Use 4 primary roles under a Supervisor.
 
 1. Process Analyst Agent
-   - วิเคราะห์ requirement และสกัดข้อมูลเชิงกระบวนการ
-   - คืนค่าเป็นสเปกกลาง เช่น actors, steps, decisions, exceptions
+   - Analyzes the requirement and extracts process-level information.
+   - Returns an intermediate spec such as actors, steps, decisions, and exceptions.
 2. BPMN Designer Agent
-   - แปลงสเปกกลางเป็น BPMN 2.0 XML
-   - รักษาโครงสร้าง process ให้ครบ start/end/gateway/sequence flow
+   - Converts the intermediate spec into BPMN 2.0 XML.
+   - Preserves essential process structure including start/end events, gateways, and sequence flows.
 3. BPMN Validator Agent
-   - ตรวจ XML syntax และกฎ BPMN พื้นฐาน
-   - คืนค่า error แบบ machine-readable
+   - Validates XML syntax and basic BPMN rules.
+   - Returns machine-readable errors.
 4. Critic/Refiner Agent
-   - นำ error ไปแก้ XML แบบเฉพาะจุด
-   - ลดการแก้ไขที่กระทบส่วนที่ถูกต้อง
+   - Fixes XML based on the reported errors.
+   - Minimizes changes to already-correct sections.
 
-## 3) Workflow การทำงาน
+## 3) Workflow
 
-1. ผู้ใช้ส่ง requirement
-2. Supervisor เรียก Process Analyst
-3. Supervisor ส่งสเปกให้ BPMN Designer สร้าง XML
-4. Supervisor เรียก BPMN Validator ตรวจผล
-5. ถ้าไม่ผ่าน ให้เรียก Critic/Refiner แล้ววนตรวจซ้ำ
-6. ถ้าผ่าน ให้ส่ง BPMN XML + assumptions + warnings
+1. The user submits a requirement.
+2. The Supervisor calls the Process Analyst.
+3. The Supervisor sends the spec to the BPMN Designer to generate XML.
+4. The Supervisor calls the BPMN Validator to check the result.
+5. If validation fails, the Supervisor calls the Critic/Refiner and repeats validation.
+6. If validation succeeds, the system returns BPMN XML plus assumptions and warnings.
 
-## 4) สัญญาข้อมูล (Output Contract)
+## 4) Output Contract
 
-กำหนดให้แต่ละ agent ส่งผลลัพธ์ในรูปแบบที่อ่านต่อได้ง่าย
+Each agent should return output in a format that is easy for the next step to consume.
 
 ### 4.1 Analyst Output
 
@@ -83,77 +83,77 @@
 }
 ```
 
-## 5) Validation Rules ขั้นต้น
+## 5) Initial Validation Rules
 
-อย่างน้อยควรมี rule เหล่านี้
+At minimum, the validator should enforce these rules.
 
-- XML ต้อง parse ได้
-- มี startEvent อย่างน้อย 1
-- มี endEvent อย่างน้อย 1
-- sequenceFlow ทุกเส้นต้องมี sourceRef และ targetRef
-- node ที่ถูกอ้างอิงใน flow ต้องมีอยู่จริง
-- gateway ไม่ควรเป็นจุดตัน (มีแต่ขาเข้าหรือมีแต่ขาออก)
+- XML must be parseable.
+- At least one `startEvent` must exist.
+- At least one `endEvent` must exist.
+- Every `sequenceFlow` must have both `sourceRef` and `targetRef`.
+- Every node referenced by a flow must exist.
+- A gateway should not be a dead end with only incoming or only outgoing paths.
 
-## 6) Prompt แนวทาง (ย่อ)
+## 6) Prompt Guidance
 
 ### Analyst Prompt
 
-- สกัด flow ให้เป็นขั้นตอนที่ชัดเจน ไม่คลุมเครือ
-- ระบุ unknown ที่ยังขาดข้อมูล
-- ส่งออกเฉพาะ JSON ตาม schema
+- Extract the process flow into clear, unambiguous steps.
+- Identify unknowns when information is missing.
+- Return JSON only, following the defined schema.
 
 ### Designer Prompt
 
-- รับสเปก JSON แล้วสร้าง BPMN 2.0 XML
-- ห้ามเขียนคำอธิบายยาว ให้ส่งตาม output contract เท่านั้น
-- ต้องมี startEvent และ endEvent
+- Accept the JSON spec and generate BPMN 2.0 XML.
+- Do not include long explanations; return only the defined output contract.
+- Ensure the result includes both a `startEvent` and an `endEvent`.
 
 ### Validator Prompt
 
-- ตรวจทั้ง syntax และกฎโครงสร้าง
-- ส่งผลเป็น JSON: is_valid, errors
-- errors ต้องมี code/message/location
+- Validate both syntax and structural rules.
+- Return JSON with `is_valid` and `errors`.
+- Each error must include `code`, `message`, and `location`.
 
 ### Refiner Prompt
 
-- แก้ไขเฉพาะจุดที่ error แจ้ง
-- หลีกเลี่ยงการเขียนใหม่ทั้งไฟล์
-- ส่ง output รูปแบบเดียวกับ Designer
+- Fix only the issues reported by validation.
+- Avoid rewriting the entire file.
+- Return the same output format as the Designer.
 
-## 7) การแมปกับโค้ดปัจจุบัน
+## 7) Mapping To The Current Codebase
 
-โปรเจกต์นี้มี Supervisor + Sub-agent อยู่แล้ว สามารถต่อยอดได้ทันที
+This project already has a Supervisor and Sub-agents, so it can be extended directly.
 
-- เพิ่ม sub-agent ใน src/sub_agents.py
-  - analyst
-  - bpmn_designer
-  - bpmn_validator
-  - bpmn_refiner (หรือใช้ critic เดิมแล้วปรับ prompt)
-- เพิ่ม tool ใน src/main.py ให้ supervisor เรียกแต่ละบทบาท
-- ปรับ system prompt ของ supervisor ให้ทำงานเป็น pipeline พร้อม retry สูงสุด เช่น 3 รอบ
+- Add sub-agents in `src/sub_agents.py`
+  - `analyst`
+  - `bpmn_designer`
+  - `bpmn_validator`
+  - `bpmn_refiner` (or reuse the existing `critic` with a revised prompt)
+- Add tools so the supervisor can call each role.
+- Update the supervisor system prompt so it runs as a pipeline with a retry limit such as 3 rounds.
 
-## 8) เกณฑ์ความพร้อมใช้งานจริง
+## 8) Production Readiness Criteria
 
-- ผลลัพธ์ BPMN parse ได้ทุกครั้ง
-- validation ผ่านเกิน 90% จาก test prompts ที่เตรียมไว้
-- เมื่อไม่ผ่าน ต้องมี error report ที่แก้ตามได้จริง
-- มี golden test cases อย่างน้อย 10 เคส (simple/decision/exception)
+- BPMN output should be parseable every time.
+- Validation should pass for more than 90% of the prepared test prompts.
+- When validation fails, the error report must be actionable.
+- Maintain at least 10 golden test cases covering simple flows, decisions, and exceptions.
 
-## 9) ตัวอย่างคำสั่งใช้งาน
+## 9) Example Command
 
 ```bash
-python src/main.py "ออกแบบกระบวนการอนุมัติใบลา มีหัวหน้างานและ HR และมีกรณีเอกสารไม่ครบ"
+python src/main.py "Design a leave approval process with a manager, HR, and an incomplete document case"
 ```
 
-ผลลัพธ์ที่คาดหวัง
+Expected output:
 
 - BPMN XML
-- assumptions ที่ระบบใช้ตีความ
-- warnings หรือจุดที่ควรถามข้อมูลเพิ่ม
+- Assumptions used by the system
+- Warnings or questions that need clarification
 
-## 10) ขั้นตอนถัดไปที่แนะนำ
+## 10) Recommended Next Steps
 
-1. เพิ่ม schema กลางของ process spec ในโค้ด
-2. เพิ่ม validator rule-based ใน Python ก่อน (ไม่ต้องรอ model)
-3. ค่อยขยายเป็น hybrid validation (rule + LLM critic)
-4. เพิ่ม test set สำหรับประเมินคุณภาพอย่างต่อเนื่อง
+1. Add a shared process spec schema in code.
+2. Add a rule-based validator in Python first without relying only on the model.
+3. Expand later into hybrid validation using rules plus an LLM critic.
+4. Add a test set for continuous quality evaluation.
