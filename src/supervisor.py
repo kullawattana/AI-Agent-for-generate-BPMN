@@ -72,7 +72,8 @@ def build_supervisor(model: str = "gpt-4o-mini", temperature: float = 0.2, verbo
             "If validator reports errors, call bpmn_refiner and bpmn_validator again, up to "
             "3 refinement rounds. "
             "For BPMN tasks, final output must include: a short summary, assumptions, warnings, "
-            "and the final BPMN XML. "
+            "and the final BPMN XML. Swimlane diagrams must assign every flow node to exactly one "
+            "non-empty lane and include lane DI shapes that match the XML laneSet. "
             "For non-BPMN tasks, use the most relevant sub-agents and synthesize a concise answer. "
             "Respond in Thai unless the user asks for another language."
         ),

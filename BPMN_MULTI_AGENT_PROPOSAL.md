@@ -45,6 +45,11 @@ Each agent should return output in a format that is easy for the next step to co
 {
   "process_name": "Order to Cash",
   "actors": ["Customer", "Sales", "Warehouse"],
+  "lanes": [
+    {"name": "Customer", "nodes": ["S1"]},
+    {"name": "Sales", "nodes": ["S2"]},
+    {"name": "Warehouse", "nodes": ["S3"]}
+  ],
   "steps": [
     {"id": "S1", "name": "Receive order"},
     {"id": "S2", "name": "Check stock"}
@@ -107,6 +112,7 @@ At minimum, the validator should enforce these rules.
 - Accept the JSON spec and generate BPMN 2.0 XML.
 - Do not include long explanations; return only the defined output contract.
 - Ensure the result includes both a `startEvent` and an `endEvent`.
+- When lanes are provided, generate a `laneSet` and matching BPMN DI lane shapes so the output renders as a swimlane diagram.
 
 ### Validator Prompt
 

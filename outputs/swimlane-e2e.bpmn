@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='utf-8'?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js" exporterVersion="8.0.0">
+  <process id="Process_1" isExecutable="true">
+    <laneSet id="LaneSet_1">
+      <lane id="Lane_Employee" name="พนักงาน">
+        <childLaneSet />
+        <flowNodeRef>StartEvent_1</flowNodeRef>
+        <flowNodeRef>Task_RequestLeave</flowNodeRef>
+      </lane>
+      <lane id="Lane_Manager" name="หัวหน้างาน">
+        <childLaneSet />
+        <flowNodeRef>Task_ApproveLeave</flowNodeRef>
+      </lane>
+      <lane id="Lane_HR" name="HR">
+        <childLaneSet />
+        <flowNodeRef>Task_NotifyHR</flowNodeRef>
+        <flowNodeRef>EndEvent_1</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="StartEvent_1" name="เริ่มการขอใบลา">
+      <outgoing>SequenceFlow_1</outgoing>
+    </startEvent>
+    <task id="Task_RequestLeave" name="ส่งใบขอลา" lane="Lane_Employee">
+      <incoming>SequenceFlow_1</incoming>
+      <outgoing>SequenceFlow_2</outgoing>
+    </task>
+    <task id="Task_ApproveLeave" name="อนุมัติใบลา" lane="Lane_Manager">
+      <incoming>SequenceFlow_2</incoming>
+      <outgoing>SequenceFlow_3</outgoing>
+    </task>
+    <task id="Task_NotifyHR" name="แจ้ง HR" lane="Lane_HR">
+      <incoming>SequenceFlow_3</incoming>
+      <outgoing>SequenceFlow_4</outgoing>
+    </task>
+    <endEvent id="EndEvent_1" name="สิ้นสุดการขอใบลา">
+      <incoming>SequenceFlow_4</incoming>
+    </endEvent>
+    <sequenceFlow id="SequenceFlow_1" sourceRef="StartEvent_1" targetRef="Task_RequestLeave" />
+    <sequenceFlow id="SequenceFlow_2" sourceRef="Task_RequestLeave" targetRef="Task_ApproveLeave" />
+    <sequenceFlow id="SequenceFlow_3" sourceRef="Task_ApproveLeave" targetRef="Task_NotifyHR" />
+    <sequenceFlow id="SequenceFlow_4" sourceRef="Task_NotifyHR" targetRef="EndEvent_1" />
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
+        <dc:Bounds x="80" y="80" width="1120" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Manager_di" bpmnElement="Lane_Manager" isHorizontal="true">
+        <dc:Bounds x="80" y="240" width="1120" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_HR_di" bpmnElement="Lane_HR" isHorizontal="true">
+        <dc:Bounds x="80" y="400" width="1120" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="140" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RequestLeave_di" bpmnElement="Task_RequestLeave">
+        <dc:Bounds x="310" y="120" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ApproveLeave_di" bpmnElement="Task_ApproveLeave">
+        <dc:Bounds x="480" y="280" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NotifyHR_di" bpmnElement="Task_NotifyHR">
+        <dc:Bounds x="650" y="440" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="820" y="462" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="SequenceFlow_1_di" bpmnElement="SequenceFlow_1">
+        <di:waypoint x="176" y="160" />
+        <di:waypoint x="310" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_2_di" bpmnElement="SequenceFlow_2">
+        <di:waypoint x="450" y="160" />
+        <di:waypoint x="490" y="160" />
+        <di:waypoint x="490" y="320" />
+        <di:waypoint x="480" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_3_di" bpmnElement="SequenceFlow_3">
+        <di:waypoint x="620" y="320" />
+        <di:waypoint x="660" y="320" />
+        <di:waypoint x="660" y="480" />
+        <di:waypoint x="650" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_4_di" bpmnElement="SequenceFlow_4">
+        <di:waypoint x="790" y="480" />
+        <di:waypoint x="820" y="480" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

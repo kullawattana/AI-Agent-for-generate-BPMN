@@ -68,8 +68,13 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         name="bpmn_analyst",
         system_prompt=(
             "You are a BPMN process analyst. Convert a business requirement into a process "
-            "spec with unambiguous steps, actors, decisions, and exceptions. Return JSON only "
-            "with keys: process_name, actors, steps, decisions, exceptions, assumptions, unknowns."
+            "spec with unambiguous steps, actors, decisions, exceptions, and swimlane mapping. "
+            "Return JSON only with keys: process_name, actors, lanes, steps, decisions, "
+            "exceptions, assumptions, unknowns. The lanes field must assign every flow node "
+            "to exactly one lane, and every lane must contain at least one node. Include the "
+            "lane owner or role group plus the node ids that belong in that lane. For approval "
+            "workflows, include an explicit decision with approved/rejected (or yes/no) outcomes "
+            "mapped to different next steps."
         ),
         llm=bpmn_analyst_llm,
     )
@@ -80,7 +85,13 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
             "You are a BPMN 2.0 designer. Convert the provided process spec into BPMN 2.0 XML. "
             "Return JSON only with keys: process_name, bpmn_xml, assumptions, warnings. "
             "The XML must include at least one startEvent, one endEvent, and valid sequenceFlow "
-            "sourceRef/targetRef attributes."
+            "sourceRef/targetRef attributes. If the spec includes lanes, generate a laneSet and "
+            "matching BPMN DI lane shapes using horizontal swimlanes. Keep every BPMN flow node "
+            "inside a lane, do not leave lanes empty, and preserve the lane layout in the diagram. "
+            "If the lane mapping is incomplete, infer the most likely lane from the actor or role "
+            "names and make the assignment explicit in the XML. For approval workflows, generate "
+            "an exclusiveGateway with two outgoing paths (approved and denied/rejected), set a "
+            "default flow, and add a conditionExpression for the approved path."
         ),
         llm=bpmn_designer_llm,
     )
@@ -99,8 +110,10 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         name="bpmn_refiner",
         system_prompt=(
             "You are a BPMN refiner. Fix the BPMN XML using validator errors. Do minimal, targeted "
-            "changes and preserve correct sections. Return JSON only with keys: process_name, "
-            "bpmn_xml, assumptions, warnings."
+            "changes and preserve correct sections, including any laneSet or lane DI that already "
+            "exists. If lane errors are reported, ensure every flow node is assigned to a lane and "
+            "that no lane remains empty. Return JSON only with keys: process_name, bpmn_xml, "
+            "assumptions, warnings."
         ),
         llm=bpmn_refiner_llm,
     )

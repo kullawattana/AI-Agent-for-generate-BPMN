@@ -48,6 +48,7 @@ See the sequence diagram in [docs/sequence-diagram.md](docs/sequence-diagram.md)
 ├── requirements.txt
 └── src
 	├── main.py
+	├── test_swimlanes.py
 	├── sub_agents.py
 	└── supervisor.py
 ```
@@ -111,6 +112,16 @@ python src/main.py "Create a BPMN flow for expense approval." --save-bpmn output
 ```
 
 If the provided path has no `.bpmn` suffix, the CLI adds it automatically.
+
+### Test Swimlane Completion
+
+Run the built-in swimlane smoke test without needing an API key:
+
+```bash
+python src/test_swimlanes.py
+```
+
+This checks that lane ownership is completed and lane DI shapes are generated.
 
 ## Output Behavior
 
