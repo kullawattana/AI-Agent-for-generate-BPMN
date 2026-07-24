@@ -27,11 +27,15 @@ class SubAgent:
 
 
 def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> dict[str, SubAgent]:
-    """Create three role-specific sub-agents used by the supervisor agent."""
+    """Create role-specific sub-agents used by the supervisor agent."""
 
     planner_llm = ChatOpenAI(model=model, temperature=temperature)
     researcher_llm = ChatOpenAI(model=model, temperature=temperature)
     critic_llm = ChatOpenAI(model=model, temperature=temperature)
+    bpmn_analyst_llm = ChatOpenAI(model=model, temperature=temperature)
+    bpmn_designer_llm = ChatOpenAI(model=model, temperature=temperature)
+    bpmn_validator_llm = ChatOpenAI(model=model, temperature=temperature)
+    bpmn_refiner_llm = ChatOpenAI(model=model, temperature=temperature)
 
     planner = SubAgent(
         name="planner",
@@ -60,8 +64,53 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         llm=critic_llm,
     )
 
+    bpmn_analyst = SubAgent(
+        name="bpmn_analyst",
+        system_prompt=(
+            "You are a BPMN process analyst. Convert a business requirement into a process "
+            "spec with unambiguous steps, actors, decisions, and exceptions. Return JSON only "
+            "with keys: process_name, actors, steps, decisions, exceptions, assumptions, unknowns."
+        ),
+        llm=bpmn_analyst_llm,
+    )
+
+    bpmn_designer = SubAgent(
+        name="bpmn_designer",
+        system_prompt=(
+            "You are a BPMN 2.0 designer. Convert the provided process spec into BPMN 2.0 XML. "
+            "Return JSON only with keys: process_name, bpmn_xml, assumptions, warnings. "
+            "The XML must include at least one startEvent, one endEvent, and valid sequenceFlow "
+            "sourceRef/targetRef attributes."
+        ),
+        llm=bpmn_designer_llm,
+    )
+
+    bpmn_validator = SubAgent(
+        name="bpmn_validator",
+        system_prompt=(
+            "You are a BPMN validator. Validate BPMN XML for well-formed XML and structural BPMN "
+            "rules. Return JSON only with keys: is_valid, errors. Each error item must contain "
+            "code, message, location."
+        ),
+        llm=bpmn_validator_llm,
+    )
+
+    bpmn_refiner = SubAgent(
+        name="bpmn_refiner",
+        system_prompt=(
+            "You are a BPMN refiner. Fix the BPMN XML using validator errors. Do minimal, targeted "
+            "changes and preserve correct sections. Return JSON only with keys: process_name, "
+            "bpmn_xml, assumptions, warnings."
+        ),
+        llm=bpmn_refiner_llm,
+    )
+
     return {
         "planner": planner,
         "researcher": researcher,
         "critic": critic,
+        "bpmn_analyst": bpmn_analyst,
+        "bpmn_designer": bpmn_designer,
+        "bpmn_validator": bpmn_validator,
+        "bpmn_refiner": bpmn_refiner,
     }
