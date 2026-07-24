@@ -1,4 +1,4 @@
-# AI-Agent
+# AI-Agent for generate BPMN
 
 LangChain multi-agent example built around a supervisor that can either synthesize a general response or run a BPMN generation pipeline.
 
