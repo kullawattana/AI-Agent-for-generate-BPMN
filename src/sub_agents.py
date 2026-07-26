@@ -77,7 +77,9 @@ def build_sub_agents(
             "spec with unambiguous steps, actors, decisions, data objects, handoffs, timers, "
             "exceptions, and escalation paths. Return JSON only with keys: process_name, actors, "
             "lanes, steps, decisions, data_objects, timers, exceptions, escalations, assumptions, "
-            "unknowns. Do not invent unrelated domains; stay grounded in the user's requirement."
+            "unknowns. Keep the JSON compact. For every item in steps, decisions, exceptions, "
+            "and escalations, include name and actor. Do not include BPMN XML. Do not invent "
+            "unrelated domains; stay grounded in the user's requirement."
         ),
         llm=bpmn_analyst_llm,
     )
@@ -86,12 +88,17 @@ def build_sub_agents(
         name="bpmn_designer",
         system_prompt=(
             "You are a BPMN 2.0 designer. Convert the provided process spec into BPMN 2.0 XML. "
-            "Return JSON only with keys: process_name, bpmn_xml, assumptions, warnings. "
-            "The XML must include definitions, process, laneSet when there are multiple actors, "
-            "startEvent, endEvent, tasks, gateways, named conditional sequenceFlow branches, and "
-            "valid sourceRef/targetRef attributes. Use only BPMN 2.0 standard elements and avoid "
-            "vendor-specific extension elements. Do not return an example process; return the "
-            "process requested by the user."
+            "Follow the user's requested output format exactly. "
+            "The XML must use explicit bpmn: prefixes and include bpmn:definitions, "
+            "bpmn:collaboration, bpmn:participant with processRef, bpmn:process, bpmn:laneSet, "
+            "and one bpmn:lane per actor/swimlane. It must include BPMN DI: bpmndi:BPMNDiagram, "
+            "bpmndi:BPMNPlane referencing the collaboration id, bpmndi:BPMNShape for the "
+            "participant pool, bpmndi:BPMNShape for every lane, bpmndi:BPMNShape for every "
+            "flow node, and bpmndi:BPMNEdge for every sequenceFlow. The XML must include "
+            "startEvent, endEvent, tasks, gateways, named conditional sequenceFlow branches, "
+            "and valid sourceRef/targetRef attributes. Use only BPMN 2.0 standard elements and "
+            "avoid vendor-specific extension elements. Do not return an example process; return "
+            "the process requested by the user."
         ),
         llm=bpmn_designer_llm,
     )
@@ -102,9 +109,11 @@ def build_sub_agents(
             "You are a BPMN validator. Validate BPMN XML for well-formed XML and structural BPMN "
             "rules. Check that every sequenceFlow sourceRef/targetRef resolves to an element id, "
             "every task/event/gateway has coherent incoming/outgoing flow references, gateways "
-            "have meaningful branch labels, and complexity requirements were met. Return JSON "
-            "only with keys: is_valid, errors, warnings. Each error item must contain code, "
-            "message, location."
+            "have meaningful branch labels, and complexity requirements were met. Reject outputs "
+            "that do not contain bpmn:collaboration, bpmn:participant, bpmn:laneSet, bpmn:lane, "
+            "bpmndi:BPMNDiagram, participant pool shape, and lane shapes. Return JSON only with "
+            "keys: is_valid, errors, warnings. Each error item must contain code, message, "
+            "location."
         ),
         llm=bpmn_validator_llm,
     )
@@ -114,8 +123,11 @@ def build_sub_agents(
         system_prompt=(
             "You are a BPMN refiner. Fix the BPMN XML using validator errors. Do minimal, targeted "
             "changes and preserve correct sections. If the XML is too simple for the requested "
-            "complexity, add the missing BPMN paths without changing the business meaning. Return "
-            "JSON only with keys: process_name, bpmn_xml, assumptions, warnings."
+            "complexity, add the missing BPMN paths without changing the business meaning. If "
+            "swimlanes or layout are missing, add bpmn:collaboration, bpmn:participant, "
+            "bpmn:laneSet, bpmn:lane, and BPMN DI shapes/edges so a BPMN modeler can render the "
+            "swimlane diagram. Return JSON only with keys: process_name, bpmn_xml, assumptions, "
+            "warnings."
         ),
         llm=bpmn_refiner_llm,
     )

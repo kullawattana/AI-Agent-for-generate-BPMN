@@ -132,6 +132,18 @@ resubmission loops, timers, and escalation paths. Use `standard` for a smaller d
 python src/main.py "ออกแบบกระบวนการอนุมัติใบลา" --bpmn-complexity standard
 ```
 
+By default, BPMN generation tries the AI agent first and falls back to a valid template only
+when the AI output is not usable BPMN XML. To require the AI agent to generate the swimlane
+BPMN itself, disable fallback:
+
+```bash
+python src/main.py "ออกแบบกระบวนการอนุมัติใบลา มีหัวหน้างาน HR ระบบแจ้งเตือน" --provider nvidia-nim --bpmn-fallback never --save-bpmn leave-approval.bpmn
+```
+
+For NVIDIA NIM, the pipeline asks the AI analyst for a compact process spec first, then
+renders BPMN XML and swimlane DI deterministically. This avoids failures from smaller Llama
+models truncating long BPMN XML.
+
 ### Choose Provider, Model, And Temperature
 
 ```bash

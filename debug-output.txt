@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="defs_procurement_process"
+                  targetNamespace="http://example.com/bpmn">
+  <bpmn:collaboration id="collaboration_procurement_process">
+    <bpmn:participant id="participant_procurement_process" name="Procurement Process" processRef="procurement_process"/>
+  </bpmn:collaboration>
+  <bpmn:process id="procurement_process" name="Procurement Process" isExecutable="false">
+    <bpmn:laneSet id="laneSet_procurement_process">
+      <bpmn:lane id="lane_1" name="Requester Lane">
+        <bpmn:flowNodeRef>start_event</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>request_budget</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>prepare_purchase_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>submit_purchase_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>late_delivery</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_2" name="Department Head Lane">
+        <bpmn:flowNodeRef>review_budget</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>approve_purchase_order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>budget_approval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>insufficient_budget</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_3" name="Procurement Team Lane">
+        <bpmn:flowNodeRef>receive_purchase_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>review_purchase_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>request_quotation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>receive_quotation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>evaluate_quotation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>issue_purchase_order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>quotation_evaluation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>sla_exceeded</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end_event</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start_event" name="Start">
+      <bpmn:outgoing>flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="request_budget" name="Request Budget">
+      <bpmn:incoming>flow_01</bpmn:incoming>
+      <bpmn:outgoing>flow_02</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="review_budget" name="Review Budget">
+      <bpmn:incoming>flow_02</bpmn:incoming>
+      <bpmn:outgoing>flow_03</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="prepare_purchase_request" name="Prepare Purchase Request">
+      <bpmn:incoming>flow_03</bpmn:incoming>
+      <bpmn:outgoing>flow_04</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="submit_purchase_request" name="Submit Purchase Request">
+      <bpmn:incoming>flow_04</bpmn:incoming>
+      <bpmn:outgoing>flow_05</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="receive_purchase_request" name="Receive Purchase Request">
+      <bpmn:incoming>flow_05</bpmn:incoming>
+      <bpmn:outgoing>flow_06</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="review_purchase_request" name="Review Purchase Request">
+      <bpmn:incoming>flow_06</bpmn:incoming>
+      <bpmn:outgoing>flow_07</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="request_quotation" name="Request Quotation">
+      <bpmn:incoming>flow_07</bpmn:incoming>
+      <bpmn:outgoing>flow_08</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="receive_quotation" name="Receive Quotation">
+      <bpmn:incoming>flow_08</bpmn:incoming>
+      <bpmn:outgoing>flow_09</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="evaluate_quotation" name="Evaluate Quotation">
+      <bpmn:incoming>flow_09</bpmn:incoming>
+      <bpmn:outgoing>flow_10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="approve_purchase_order" name="Approve Purchase Order">
+      <bpmn:incoming>flow_10</bpmn:incoming>
+      <bpmn:outgoing>flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="issue_purchase_order" name="Issue Purchase Order">
+      <bpmn:incoming>flow_11</bpmn:incoming>
+      <bpmn:outgoing>flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="budget_approval" name="Budget Approval" gatewayDirection="Diverging">
+      <bpmn:incoming>flow_12</bpmn:incoming>
+      <bpmn:outgoing>flow_13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="quotation_evaluation" name="Quotation Evaluation" gatewayDirection="Diverging">
+      <bpmn:incoming>flow_13</bpmn:incoming>
+      <bpmn:outgoing>flow_14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="insufficient_budget" name="Insufficient Budget">
+      <bpmn:incoming>flow_14</bpmn:incoming>
+      <bpmn:outgoing>flow_15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="late_delivery" name="Late Delivery">
+      <bpmn:incoming>flow_15</bpmn:incoming>
+      <bpmn:outgoing>flow_16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sla_exceeded" name="SLA Exceeded">
+      <bpmn:incoming>flow_16</bpmn:incoming>
+      <bpmn:outgoing>flow_17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="end_event" name="End">
+      <bpmn:incoming>flow_17</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_01" sourceRef="start_event" targetRef="request_budget"/>
+    <bpmn:sequenceFlow id="flow_02" sourceRef="request_budget" targetRef="review_budget"/>
+    <bpmn:sequenceFlow id="flow_03" sourceRef="review_budget" targetRef="prepare_purchase_request"/>
+    <bpmn:sequenceFlow id="flow_04" sourceRef="prepare_purchase_request" targetRef="submit_purchase_request"/>
+    <bpmn:sequenceFlow id="flow_05" sourceRef="submit_purchase_request" targetRef="receive_purchase_request"/>
+    <bpmn:sequenceFlow id="flow_06" sourceRef="receive_purchase_request" targetRef="review_purchase_request"/>
+    <bpmn:sequenceFlow id="flow_07" sourceRef="review_purchase_request" targetRef="request_quotation"/>
+    <bpmn:sequenceFlow id="flow_08" sourceRef="request_quotation" targetRef="receive_quotation"/>
+    <bpmn:sequenceFlow id="flow_09" sourceRef="receive_quotation" targetRef="evaluate_quotation"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="evaluate_quotation" targetRef="approve_purchase_order"/>
+    <bpmn:sequenceFlow id="flow_11" sourceRef="approve_purchase_order" targetRef="issue_purchase_order"/>
+    <bpmn:sequenceFlow id="flow_12" sourceRef="issue_purchase_order" targetRef="budget_approval"/>
+    <bpmn:sequenceFlow id="flow_13" sourceRef="budget_approval" targetRef="quotation_evaluation"/>
+    <bpmn:sequenceFlow id="flow_14" sourceRef="quotation_evaluation" targetRef="insufficient_budget"/>
+    <bpmn:sequenceFlow id="flow_15" sourceRef="insufficient_budget" targetRef="late_delivery"/>
+    <bpmn:sequenceFlow id="flow_16" sourceRef="late_delivery" targetRef="sla_exceeded"/>
+    <bpmn:sequenceFlow id="flow_17" sourceRef="sla_exceeded" targetRef="end_event"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram_procurement_process">
+    <bpmndi:BPMNPlane id="plane_procurement_process" bpmnElement="collaboration_procurement_process">
+      <bpmndi:BPMNShape id="shape_participant_procurement_process" bpmnElement="participant_procurement_process" isHorizontal="true"><dc:Bounds x="70" y="60" width="3490" height="450"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_1" bpmnElement="lane_1" isHorizontal="true"><dc:Bounds x="100" y="60" width="3460" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_2" bpmnElement="lane_2" isHorizontal="true"><dc:Bounds x="100" y="210" width="3460" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_3" bpmnElement="lane_3" isHorizontal="true"><dc:Bounds x="100" y="360" width="3460" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_start_event" bpmnElement="start_event"><dc:Bounds x="220" y="117" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_request_budget" bpmnElement="request_budget"><dc:Bounds x="400" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_review_budget" bpmnElement="review_budget"><dc:Bounds x="580" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_prepare_purchase_request" bpmnElement="prepare_purchase_request"><dc:Bounds x="760" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_submit_purchase_request" bpmnElement="submit_purchase_request"><dc:Bounds x="940" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_receive_purchase_request" bpmnElement="receive_purchase_request"><dc:Bounds x="1120" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_review_purchase_request" bpmnElement="review_purchase_request"><dc:Bounds x="1300" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_request_quotation" bpmnElement="request_quotation"><dc:Bounds x="1480" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_receive_quotation" bpmnElement="receive_quotation"><dc:Bounds x="1660" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_evaluate_quotation" bpmnElement="evaluate_quotation"><dc:Bounds x="1840" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_approve_purchase_order" bpmnElement="approve_purchase_order"><dc:Bounds x="2020" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_issue_purchase_order" bpmnElement="issue_purchase_order"><dc:Bounds x="2200" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_budget_approval" bpmnElement="budget_approval"><dc:Bounds x="2380" y="260" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_quotation_evaluation" bpmnElement="quotation_evaluation"><dc:Bounds x="2560" y="410" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_insufficient_budget" bpmnElement="insufficient_budget"><dc:Bounds x="2740" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_late_delivery" bpmnElement="late_delivery"><dc:Bounds x="2920" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_sla_exceeded" bpmnElement="sla_exceeded"><dc:Bounds x="3100" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end_event" bpmnElement="end_event"><dc:Bounds x="3280" y="417" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_01" bpmnElement="flow_01"><di:waypoint x="256" y="135"/><di:waypoint x="328" y="135"/><di:waypoint x="328" y="135"/><di:waypoint x="400" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_02" bpmnElement="flow_02"><di:waypoint x="535" y="135"/><di:waypoint x="557" y="135"/><di:waypoint x="557" y="285"/><di:waypoint x="580" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_03" bpmnElement="flow_03"><di:waypoint x="715" y="285"/><di:waypoint x="737" y="285"/><di:waypoint x="737" y="135"/><di:waypoint x="760" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_04" bpmnElement="flow_04"><di:waypoint x="895" y="135"/><di:waypoint x="917" y="135"/><di:waypoint x="917" y="135"/><di:waypoint x="940" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_05" bpmnElement="flow_05"><di:waypoint x="1075" y="135"/><di:waypoint x="1097" y="135"/><di:waypoint x="1097" y="435"/><di:waypoint x="1120" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_06" bpmnElement="flow_06"><di:waypoint x="1255" y="435"/><di:waypoint x="1277" y="435"/><di:waypoint x="1277" y="435"/><di:waypoint x="1300" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_07" bpmnElement="flow_07"><di:waypoint x="1435" y="435"/><di:waypoint x="1457" y="435"/><di:waypoint x="1457" y="435"/><di:waypoint x="1480" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_08" bpmnElement="flow_08"><di:waypoint x="1615" y="435"/><di:waypoint x="1637" y="435"/><di:waypoint x="1637" y="435"/><di:waypoint x="1660" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_09" bpmnElement="flow_09"><di:waypoint x="1795" y="435"/><di:waypoint x="1817" y="435"/><di:waypoint x="1817" y="435"/><di:waypoint x="1840" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_10" bpmnElement="flow_10"><di:waypoint x="1975" y="435"/><di:waypoint x="1997" y="435"/><di:waypoint x="1997" y="285"/><di:waypoint x="2020" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_11" bpmnElement="flow_11"><di:waypoint x="2155" y="285"/><di:waypoint x="2177" y="285"/><di:waypoint x="2177" y="435"/><di:waypoint x="2200" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_12" bpmnElement="flow_12"><di:waypoint x="2335" y="435"/><di:waypoint x="2357" y="435"/><di:waypoint x="2357" y="285"/><di:waypoint x="2380" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_13" bpmnElement="flow_13"><di:waypoint x="2430" y="285"/><di:waypoint x="2495" y="285"/><di:waypoint x="2495" y="435"/><di:waypoint x="2560" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_14" bpmnElement="flow_14"><di:waypoint x="2610" y="435"/><di:waypoint x="2675" y="435"/><di:waypoint x="2675" y="285"/><di:waypoint x="2740" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_15" bpmnElement="flow_15"><di:waypoint x="2875" y="285"/><di:waypoint x="2897" y="285"/><di:waypoint x="2897" y="135"/><di:waypoint x="2920" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_16" bpmnElement="flow_16"><di:waypoint x="3055" y="135"/><di:waypoint x="3077" y="135"/><di:waypoint x="3077" y="435"/><di:waypoint x="3100" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_17" bpmnElement="flow_17"><di:waypoint x="3235" y="435"/><di:waypoint x="3257" y="435"/><di:waypoint x="3257" y="435"/><di:waypoint x="3280" y="435"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
