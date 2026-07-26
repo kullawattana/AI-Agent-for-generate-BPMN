@@ -1,1 +1,137 @@
-<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" id=\"definition\" name=\"อนุมัติใบลา\" targetNamespace=\"http://www.example.com/อนุมัติใบลา\">\n  <process id=\"process\" isExecutable=\"true\">\n    <laneSet id=\"laneSet\">\n      <lane id=\"Requester\" name=\"Requester\">\n        <flowNodeRef>Submit Request</flowNodeRef>\n        <flowNodeRef>Review and Edit</flowNodeRef>\n        <flowNodeRef>Resubmit Request</flowNodeRef>\n        <flowNodeRef>Notification</flowNodeRef>\n      </lane>\n      <lane id=\"หัวหน้างาน HR\" name=\"หัวหน้างาน HR\">\n        <flowNodeRef>Review</flowNodeRef>\n        <flowNodeRef>Approve</flowNodeRef>\n      </lane>\n      <lane id=\"ระบบแจ้งเตือน\" name=\"ระบบแจ้งเตือน\">\n        <flowNodeRef>Document Check</flowNodeRef>\n        <flowNodeRef>Notification</flowNodeRef>\n      </lane>\n    </laneSet>\n    <startEvent id=\"startEvent\" name=\"Start Event\">\n      <outgoing>SequenceFlow_0</outgoing>\n    </startEvent>\n    <sequenceFlow id=\"SequenceFlow_0\" sourceRef=\"startEvent\" targetRef=\"Submit Request\" />\n    <userTask id=\"Submit Request\" name=\"Submit Request\" camunda:assignee=\"Requester\">\n      <extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name=\"ใบลา\" />\n        </camunda:inputOutput>\n      </extensionElements>\n      <outgoing>SequenceFlow_1</outgoing>\n    </userTask>\n    <sequenceFlow id=\"SequenceFlow_1\" sourceRef=\"Submit Request\" targetRef=\"Manager Busy\" />\n    <exclusiveGateway id=\"Manager Busy\" name=\"Manager Busy\">\n      <conditionExpression xsi:type=\"tFormalExpression\">${managerBusy}</conditionExpression>\n      <outgoing id=\"SequenceFlow_5\" name=\"Manager Approve\" targetRef=\"Manager Approve\" />\n      <outgoing id=\"SequenceFlow_6\" name=\"Manager Reject\" targetRef=\"Rejection Path\" />\n    </exclusiveGateway>\n    <userTask id=\"Manager Approve\" name=\"Manager Approve\" camunda:assignee=\"หัวหน้างาน HR\">\n      <outgoing>SequenceFlow_7</outgoing>\n    </userTask>\n    <sequenceFlow id=\"SequenceFlow_5\" sourceRef=\"Manager Busy\" targetRef=\"Manager Approve\" />\n    <sequenceFlow id=\"SequenceFlow_6\" sourceRef=\"Manager Busy\" targetRef=\"Rejection Path\" />\n    <sequenceFlow id=\"SequenceFlow_7\" sourceRef=\"Manager Approve\" targetRef=\"Review\" />\n    <userTask id=\"Review\" name=\"Review\" camunda:assignee=\"หัวหน้างาน HR\">\n      <outgoing>SequenceFlow_8</outgoing>\n    </userTask>\n    <sequenceFlow id=\"SequenceFlow_8\" sourceRef=\"Review\" targetRef=\"Approve\" />\n    <userTask id=\"Approve\" name=\"Approve\" camunda:assignee=\"หัวหน้างาน HR\">\n      <outgoing>SequenceFlow_9</outgoing>\n    </userTask>\n    <sequenceFlow id=\"SequenceFlow_9\" sourceRef=\"Approve\" targetRef=\"Notification\" />\n    <userTask id=\"Notification\" name=\"Notification\" camunda:assignee=\"Requester\">\n      <outgoing>SequenceFlow_10</outgoing>\n    </userTask>\n    <sequenceFlow id=\"SequenceFlow_10\" sourceRef=\"Notification\" targetRef=\"End\" />\n    <endEvent id=\"End\" name=\"End Event\" />\n  </process>\n</definitions>
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="defs_leave_approval_process"
+                  targetNamespace="http://example.com/bpmn" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="collaboration_leave_approval_process">
+    <bpmn:participant id="participant_leave_approval_process" name="Leave Approval Process" processRef="leave_approval_process"/>
+  </bpmn:collaboration>
+  <bpmn:process id="leave_approval_process" name="Leave Approval Process" isExecutable="false">
+    <bpmn:laneSet id="laneSet_leave_approval_process">
+      <bpmn:lane id="lane_1" name="Requester">
+        <bpmn:flowNodeRef>start_event</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>submit_leave_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>resubmit_leave_request</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_2" name="HR Manager">
+        <bpmn:flowNodeRef>review_leave_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>approve_leave</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>reject_leave</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>escalate_leave_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>escalate_to_manager</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_3" name="System">
+        <bpmn:flowNodeRef>check_document_completeness</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>is_document_complete</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>is_hr_manager_available</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>incomplete_document</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hr_manager_unavailable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end_event</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start_event" name="Start">
+      <bpmn:outgoing>flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="submit_leave_request" name="Submit Leave Request">
+      <bpmn:incoming>flow_01</bpmn:incoming>
+      <bpmn:outgoing>flow_02</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="review_leave_request" name="Review Leave Request">
+      <bpmn:incoming>flow_02</bpmn:incoming>
+      <bpmn:outgoing>flow_03</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="check_document_completeness" name="Check Document Completeness">
+      <bpmn:incoming>flow_03</bpmn:incoming>
+      <bpmn:outgoing>flow_04</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="approve_leave" name="Approve Leave">
+      <bpmn:incoming>flow_04</bpmn:incoming>
+      <bpmn:outgoing>flow_05</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="reject_leave" name="Reject Leave">
+      <bpmn:incoming>flow_05</bpmn:incoming>
+      <bpmn:outgoing>flow_06</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="resubmit_leave_request" name="Resubmit Leave Request">
+      <bpmn:incoming>flow_06</bpmn:incoming>
+      <bpmn:outgoing>flow_07</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="escalate_leave_request" name="Escalate Leave Request">
+      <bpmn:incoming>flow_07</bpmn:incoming>
+      <bpmn:outgoing>flow_08</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="is_document_complete" name="Is Document Complete?" gatewayDirection="Diverging">
+      <bpmn:incoming>flow_08</bpmn:incoming>
+      <bpmn:outgoing>flow_09</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="is_hr_manager_available" name="Is HR Manager Available?" gatewayDirection="Diverging">
+      <bpmn:incoming>flow_09</bpmn:incoming>
+      <bpmn:outgoing>flow_10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="incomplete_document" name="Incomplete Document">
+      <bpmn:incoming>flow_10</bpmn:incoming>
+      <bpmn:outgoing>flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="hr_manager_unavailable" name="HR Manager Unavailable">
+      <bpmn:incoming>flow_11</bpmn:incoming>
+      <bpmn:outgoing>flow_12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="escalate_to_manager" name="Escalate to Manager">
+      <bpmn:incoming>flow_12</bpmn:incoming>
+      <bpmn:outgoing>flow_13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="end_event" name="End">
+      <bpmn:incoming>flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_01" sourceRef="start_event" targetRef="submit_leave_request"/>
+    <bpmn:sequenceFlow id="flow_02" sourceRef="submit_leave_request" targetRef="review_leave_request"/>
+    <bpmn:sequenceFlow id="flow_03" sourceRef="review_leave_request" targetRef="check_document_completeness"/>
+    <bpmn:sequenceFlow id="flow_04" sourceRef="check_document_completeness" targetRef="approve_leave"/>
+    <bpmn:sequenceFlow id="flow_05" sourceRef="approve_leave" targetRef="reject_leave"/>
+    <bpmn:sequenceFlow id="flow_06" sourceRef="reject_leave" targetRef="resubmit_leave_request"/>
+    <bpmn:sequenceFlow id="flow_07" sourceRef="resubmit_leave_request" targetRef="escalate_leave_request"/>
+    <bpmn:sequenceFlow id="flow_08" sourceRef="escalate_leave_request" targetRef="is_document_complete"/>
+    <bpmn:sequenceFlow id="flow_09" sourceRef="is_document_complete" targetRef="is_hr_manager_available"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="is_hr_manager_available" targetRef="incomplete_document"/>
+    <bpmn:sequenceFlow id="flow_11" sourceRef="incomplete_document" targetRef="hr_manager_unavailable"/>
+    <bpmn:sequenceFlow id="flow_12" sourceRef="hr_manager_unavailable" targetRef="escalate_to_manager"/>
+    <bpmn:sequenceFlow id="flow_13" sourceRef="escalate_to_manager" targetRef="end_event"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram_leave_approval_process">
+    <bpmndi:BPMNPlane id="plane_leave_approval_process" bpmnElement="collaboration_leave_approval_process">
+      <bpmndi:BPMNShape id="shape_participant_leave_approval_process" bpmnElement="participant_leave_approval_process" isHorizontal="true"><dc:Bounds x="70" y="60" width="2770" height="450"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_1" bpmnElement="lane_1" isHorizontal="true"><dc:Bounds x="100" y="60" width="2740" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_2" bpmnElement="lane_2" isHorizontal="true"><dc:Bounds x="100" y="210" width="2740" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_lane_3" bpmnElement="lane_3" isHorizontal="true"><dc:Bounds x="100" y="360" width="2740" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_start_event" bpmnElement="start_event"><dc:Bounds x="220" y="117" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_submit_leave_request" bpmnElement="submit_leave_request"><dc:Bounds x="400" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_review_leave_request" bpmnElement="review_leave_request"><dc:Bounds x="580" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_check_document_completeness" bpmnElement="check_document_completeness"><dc:Bounds x="760" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_approve_leave" bpmnElement="approve_leave"><dc:Bounds x="940" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_reject_leave" bpmnElement="reject_leave"><dc:Bounds x="1120" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_resubmit_leave_request" bpmnElement="resubmit_leave_request"><dc:Bounds x="1300" y="95" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalate_leave_request" bpmnElement="escalate_leave_request"><dc:Bounds x="1480" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_is_document_complete" bpmnElement="is_document_complete"><dc:Bounds x="1660" y="410" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_is_hr_manager_available" bpmnElement="is_hr_manager_available"><dc:Bounds x="1840" y="410" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_incomplete_document" bpmnElement="incomplete_document"><dc:Bounds x="2020" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_hr_manager_unavailable" bpmnElement="hr_manager_unavailable"><dc:Bounds x="2200" y="395" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalate_to_manager" bpmnElement="escalate_to_manager"><dc:Bounds x="2380" y="245" width="135" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end_event" bpmnElement="end_event"><dc:Bounds x="2560" y="417" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_01" bpmnElement="flow_01"><di:waypoint x="256" y="135"/><di:waypoint x="328" y="135"/><di:waypoint x="328" y="135"/><di:waypoint x="400" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_02" bpmnElement="flow_02"><di:waypoint x="535" y="135"/><di:waypoint x="557" y="135"/><di:waypoint x="557" y="285"/><di:waypoint x="580" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_03" bpmnElement="flow_03"><di:waypoint x="715" y="285"/><di:waypoint x="737" y="285"/><di:waypoint x="737" y="435"/><di:waypoint x="760" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_04" bpmnElement="flow_04"><di:waypoint x="895" y="435"/><di:waypoint x="917" y="435"/><di:waypoint x="917" y="285"/><di:waypoint x="940" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_05" bpmnElement="flow_05"><di:waypoint x="1075" y="285"/><di:waypoint x="1097" y="285"/><di:waypoint x="1097" y="285"/><di:waypoint x="1120" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_06" bpmnElement="flow_06"><di:waypoint x="1255" y="285"/><di:waypoint x="1277" y="285"/><di:waypoint x="1277" y="135"/><di:waypoint x="1300" y="135"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_07" bpmnElement="flow_07"><di:waypoint x="1435" y="135"/><di:waypoint x="1457" y="135"/><di:waypoint x="1457" y="285"/><di:waypoint x="1480" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_08" bpmnElement="flow_08"><di:waypoint x="1615" y="285"/><di:waypoint x="1637" y="285"/><di:waypoint x="1637" y="435"/><di:waypoint x="1660" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_09" bpmnElement="flow_09"><di:waypoint x="1710" y="435"/><di:waypoint x="1775" y="435"/><di:waypoint x="1775" y="435"/><di:waypoint x="1840" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_10" bpmnElement="flow_10"><di:waypoint x="1890" y="435"/><di:waypoint x="1955" y="435"/><di:waypoint x="1955" y="435"/><di:waypoint x="2020" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_11" bpmnElement="flow_11"><di:waypoint x="2155" y="435"/><di:waypoint x="2177" y="435"/><di:waypoint x="2177" y="435"/><di:waypoint x="2200" y="435"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_12" bpmnElement="flow_12"><di:waypoint x="2335" y="435"/><di:waypoint x="2357" y="435"/><di:waypoint x="2357" y="285"/><di:waypoint x="2380" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_13" bpmnElement="flow_13"><di:waypoint x="2515" y="285"/><di:waypoint x="2537" y="285"/><di:waypoint x="2537" y="435"/><di:waypoint x="2560" y="435"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
