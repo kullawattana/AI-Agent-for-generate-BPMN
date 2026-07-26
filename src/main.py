@@ -5,7 +5,12 @@ import os
 from pathlib import Path
 from typing import cast
 
-from bpmn_pipeline import BPMNComplexity, is_bpmn_request, run_bpmn_pipeline
+from bpmn_pipeline import (
+    BPMNComplexity,
+    build_fallback_bpmn_xml,
+    is_bpmn_request,
+    run_bpmn_pipeline,
+)
 from dotenv import load_dotenv
 from llm import DEFAULT_MODELS, LLMProvider, SUPPORTED_PROVIDERS, require_provider_config
 from supervisor import build_supervisor, extract_bpmn_xml, extract_final_output
@@ -52,13 +57,15 @@ def main() -> None:
     require_provider_config(provider)
 
     user_task = " ".join(args.task)
-    if is_bpmn_request(user_task):
+    bpmn_request = is_bpmn_request(user_task)
+    bpmn_complexity = cast(BPMNComplexity, args.bpmn_complexity)
+    if bpmn_request:
         output = run_bpmn_pipeline(
             task=user_task,
             provider=provider,
             model=args.model,
             temperature=args.temperature,
-            complexity=cast(BPMNComplexity, args.bpmn_complexity),
+            complexity=bpmn_complexity,
         )
     else:
         supervisor = build_supervisor(
@@ -71,6 +78,8 @@ def main() -> None:
         output = extract_final_output(result)
 
     bpmn_xml = extract_bpmn_xml(output)
+    if bpmn_request and not bpmn_xml:
+        bpmn_xml = build_fallback_bpmn_xml(user_task, bpmn_complexity)
 
     if args.save_bpmn and not bpmn_xml:
         raise RuntimeError("Could not extract BPMN XML from model output; no .bpmn file was saved.")

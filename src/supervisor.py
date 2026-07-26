@@ -128,7 +128,7 @@ def extract_bpmn_xml(text: str) -> str | None:
         return fenced_match.group(1).strip()
 
     raw_match = re.search(
-        r"(<\?xml.*?</(?:\w+:)?definitions>)",
+        r"((?:<\?xml[^>]*>\s*)?<(?:\w+:)?definitions\b.*?</(?:\w+:)?definitions>)",
         text,
         flags=re.DOTALL | re.IGNORECASE,
     )
