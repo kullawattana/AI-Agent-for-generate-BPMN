@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
+
+from llm import LLMProvider, create_chat_model
 
 
 @dataclass
@@ -13,7 +15,7 @@ class SubAgent:
 
     name: str
     system_prompt: str
-    llm: ChatOpenAI
+    llm: BaseChatModel
 
     def run(self, task: str) -> str:
         prompt = ChatPromptTemplate.from_messages(
@@ -26,16 +28,20 @@ class SubAgent:
         return chain.invoke({"task": task})
 
 
-def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> dict[str, SubAgent]:
+def build_sub_agents(
+    provider: LLMProvider = "openai",
+    model: str | None = None,
+    temperature: float = 0.2,
+) -> dict[str, SubAgent]:
     """Create role-specific sub-agents used by the supervisor agent."""
 
-    planner_llm = ChatOpenAI(model=model, temperature=temperature)
-    researcher_llm = ChatOpenAI(model=model, temperature=temperature)
-    critic_llm = ChatOpenAI(model=model, temperature=temperature)
-    bpmn_analyst_llm = ChatOpenAI(model=model, temperature=temperature)
-    bpmn_designer_llm = ChatOpenAI(model=model, temperature=temperature)
-    bpmn_validator_llm = ChatOpenAI(model=model, temperature=temperature)
-    bpmn_refiner_llm = ChatOpenAI(model=model, temperature=temperature)
+    planner_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    researcher_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    critic_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    bpmn_analyst_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    bpmn_designer_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    bpmn_validator_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    bpmn_refiner_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
 
     planner = SubAgent(
         name="planner",
@@ -68,8 +74,10 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         name="bpmn_analyst",
         system_prompt=(
             "You are a BPMN process analyst. Convert a business requirement into a process "
-            "spec with unambiguous steps, actors, decisions, and exceptions. Return JSON only "
-            "with keys: process_name, actors, steps, decisions, exceptions, assumptions, unknowns."
+            "spec with unambiguous steps, actors, decisions, data objects, handoffs, timers, "
+            "exceptions, and escalation paths. Return JSON only with keys: process_name, actors, "
+            "lanes, steps, decisions, data_objects, timers, exceptions, escalations, assumptions, "
+            "unknowns. Do not invent unrelated domains; stay grounded in the user's requirement."
         ),
         llm=bpmn_analyst_llm,
     )
@@ -79,8 +87,11 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         system_prompt=(
             "You are a BPMN 2.0 designer. Convert the provided process spec into BPMN 2.0 XML. "
             "Return JSON only with keys: process_name, bpmn_xml, assumptions, warnings. "
-            "The XML must include at least one startEvent, one endEvent, and valid sequenceFlow "
-            "sourceRef/targetRef attributes."
+            "The XML must include definitions, process, laneSet when there are multiple actors, "
+            "startEvent, endEvent, tasks, gateways, named conditional sequenceFlow branches, and "
+            "valid sourceRef/targetRef attributes. Use only BPMN 2.0 standard elements and avoid "
+            "vendor-specific extension elements. Do not return an example process; return the "
+            "process requested by the user."
         ),
         llm=bpmn_designer_llm,
     )
@@ -89,8 +100,11 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         name="bpmn_validator",
         system_prompt=(
             "You are a BPMN validator. Validate BPMN XML for well-formed XML and structural BPMN "
-            "rules. Return JSON only with keys: is_valid, errors. Each error item must contain "
-            "code, message, location."
+            "rules. Check that every sequenceFlow sourceRef/targetRef resolves to an element id, "
+            "every task/event/gateway has coherent incoming/outgoing flow references, gateways "
+            "have meaningful branch labels, and complexity requirements were met. Return JSON "
+            "only with keys: is_valid, errors, warnings. Each error item must contain code, "
+            "message, location."
         ),
         llm=bpmn_validator_llm,
     )
@@ -99,8 +113,9 @@ def build_sub_agents(model: str = "gpt-4o-mini", temperature: float = 0.2) -> di
         name="bpmn_refiner",
         system_prompt=(
             "You are a BPMN refiner. Fix the BPMN XML using validator errors. Do minimal, targeted "
-            "changes and preserve correct sections. Return JSON only with keys: process_name, "
-            "bpmn_xml, assumptions, warnings."
+            "changes and preserve correct sections. If the XML is too simple for the requested "
+            "complexity, add the missing BPMN paths without changing the business meaning. Return "
+            "JSON only with keys: process_name, bpmn_xml, assumptions, warnings."
         ),
         llm=bpmn_refiner_llm,
     )

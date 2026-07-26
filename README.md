@@ -47,6 +47,7 @@ See the sequence diagram in [docs/sequence-diagram.md](docs/sequence-diagram.md)
 │   └── sequence-diagram.md
 ├── requirements.txt
 └── src
+	├── llm.py
 	├── main.py
 	├── sub_agents.py
 	└── supervisor.py
@@ -55,7 +56,7 @@ See the sequence diagram in [docs/sequence-diagram.md](docs/sequence-diagram.md)
 ## Requirements
 
 - Python 3.10+
-- An `OPENAI_API_KEY`
+- An API key for hosted providers, or a local Ollama server
 
 ## Setup
 
@@ -66,10 +67,48 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set your API key in `.env` or the shell environment:
+For OpenAI, set your API key in `.env` or the shell environment:
 
 ```env
 OPENAI_API_KEY=your_openai_api_key_here
+```
+
+To reduce model cost, you can use Ollama locally:
+
+```bash
+ollama pull llama3.1
+ollama serve
+python src/main.py "ออกแบบกระบวนการอนุมัติใบลา" --provider ollama --model llama3.1
+```
+
+Use NVIDIA NIM with a hosted NVIDIA API Catalog key:
+
+```env
+LLM_PROVIDER=nvidia-nim
+NVIDIA_API_KEY=your_nvidia_api_key_here
+```
+
+```bash
+python src/main.py "ออกแบบกระบวนการอนุมัติใบลา" --provider nvidia-nim --model meta/llama-3.1-8b-instruct
+```
+
+For a self-hosted NVIDIA NIM Llama endpoint, set the local NIM base URL:
+
+```env
+LLM_PROVIDER=nvidia-nim
+NVIDIA_BASE_URL=http://localhost:8000/v1
+```
+
+```bash
+python src/main.py "ออกแบบกระบวนการอนุมัติใบลา" --provider nvidia-nim --model meta/llama-3.1-8b-instruct
+```
+
+Or use an OpenAI-compatible provider such as DeepSeek, OpenRouter, or Groq:
+
+```env
+LLM_PROVIDER=openai-compatible
+LLM_BASE_URL=https://api.deepseek.com
+LLM_API_KEY=your_provider_api_key_here
 ```
 
 ## Usage
@@ -86,10 +125,35 @@ python src/main.py "Help me create a plan for opening a small coffee shop and as
 python src/main.py "ออกแบบกระบวนการอนุมัติใบลา มีหัวหน้างานและ HR และมีกรณีเอกสารไม่ครบ"
 ```
 
-### Choose Model And Temperature
+The default BPMN mode is `advanced`, which asks for lanes, gateways, exception paths,
+resubmission loops, timers, and escalation paths. Use `standard` for a smaller diagram:
+
+```bash
+python src/main.py "ออกแบบกระบวนการอนุมัติใบลา" --bpmn-complexity standard
+```
+
+### Choose Provider, Model, And Temperature
 
 ```bash
 python src/main.py "Design a 3-month AI learning plan." --model gpt-4o-mini --temperature 0.2
+```
+
+Use a local Ollama model:
+
+```bash
+python src/main.py "Design a 3-month AI learning plan." --provider ollama --model llama3.1 --temperature 0.2
+```
+
+Use an OpenAI-compatible provider:
+
+```bash
+python src/main.py "Design a 3-month AI learning plan." --provider openai-compatible --model deepseek-chat
+```
+
+Use NVIDIA NIM Llama:
+
+```bash
+python src/main.py "Design a 3-month AI learning plan." --provider nvidia-nim --model meta/llama-3.1-8b-instruct
 ```
 
 ### Disable Verbose Agent Logs
@@ -121,7 +185,9 @@ If the provided path has no `.bpmn` suffix, the CLI adds it automatically.
 ## Dependencies
 
 - `langchain`
+- `langchain-nvidia-ai-endpoints`
 - `langchain-openai`
+- `langchain-ollama`
 - `python-dotenv`
 
 ## Reference Files

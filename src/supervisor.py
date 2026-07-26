@@ -1,17 +1,24 @@
 from __future__ import annotations
 
 import re
+import json
 from typing import Any
 
 from langchain.agents import create_agent
 from langchain_core.tools import tool
-from langchain_openai import ChatOpenAI
 
+from llm import LLMProvider, create_chat_model
+from middleware import disable_parallel_tool_calls
 from sub_agents import build_sub_agents
 
 
-def build_supervisor(model: str = "gpt-4o-mini", temperature: float = 0.2, verbose: bool = True) -> Any:
-    sub_agents = build_sub_agents(model=model, temperature=temperature)
+def build_supervisor(
+    provider: LLMProvider = "openai",
+    model: str | None = None,
+    temperature: float = 0.2,
+    verbose: bool = True,
+) -> Any:
+    sub_agents = build_sub_agents(provider=provider, model=model, temperature=temperature)
 
     @tool
     def planning_sub_agent(task: str) -> str:
@@ -58,7 +65,14 @@ def build_supervisor(model: str = "gpt-4o-mini", temperature: float = 0.2, verbo
         bpmn_refiner_sub_agent,
     ]
 
-    supervisor_llm = ChatOpenAI(model=model, temperature=temperature)
+    supervisor_llm = create_chat_model(provider=provider, model=model, temperature=temperature)
+    middleware = [disable_parallel_tool_calls] if provider == "nvidia-nim" else []
+    tool_call_instruction = (
+        "Call at most one sub-agent tool per assistant turn. Wait for that tool result before "
+        "calling the next sub-agent. "
+        if provider == "nvidia-nim"
+        else ""
+    )
 
     return create_agent(
         model=supervisor_llm,
@@ -67,6 +81,7 @@ def build_supervisor(model: str = "gpt-4o-mini", temperature: float = 0.2, verbo
             "You are a supervisor agent. You can delegate work to these sub-agents: "
             "planner, researcher, critic, bpmn_analyst, bpmn_designer, bpmn_validator, "
             "and bpmn_refiner. "
+            f"{tool_call_instruction}"
             "For BPMN-generation requests, run this workflow: "
             "(1) bpmn_analyst -> (2) bpmn_designer -> (3) bpmn_validator. "
             "If validator reports errors, call bpmn_refiner and bpmn_validator again, up to "
@@ -76,6 +91,7 @@ def build_supervisor(model: str = "gpt-4o-mini", temperature: float = 0.2, verbo
             "For non-BPMN tasks, use the most relevant sub-agents and synthesize a concise answer. "
             "Respond in Thai unless the user asks for another language."
         ),
+        middleware=middleware,
         debug=verbose,
     )
 
@@ -111,8 +127,30 @@ def extract_bpmn_xml(text: str) -> str | None:
     if fenced_match:
         return fenced_match.group(1).strip()
 
-    raw_match = re.search(r"(<\?xml.*?</definitions>)", text, flags=re.DOTALL | re.IGNORECASE)
+    raw_match = re.search(
+        r"(<\?xml.*?</(?:\w+:)?definitions>)",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
     if raw_match:
         return raw_match.group(1).strip()
 
+    for candidate in _json_candidates(text):
+        try:
+            data = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        bpmn_xml = data.get("bpmn_xml")
+        if isinstance(bpmn_xml, str) and bpmn_xml.strip():
+            return bpmn_xml.strip()
+
     return None
+
+
+def _json_candidates(text: str) -> list[str]:
+    candidates: list[str] = [text.strip()]
+    candidates.extend(
+        match.strip()
+        for match in re.findall(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL | re.IGNORECASE)
+    )
+    return [candidate for candidate in candidates if candidate.startswith("{")]
