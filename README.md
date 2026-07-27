@@ -7,6 +7,7 @@ LangChain multi-agent example built around a supervisor that can either synthesi
 - Routes user requests through a supervisor agent created with LangChain tool calling.
 - Uses general-purpose sub-agents for planning, research, and critique.
 - Uses BPMN-specific sub-agents to analyze requirements, generate BPMN 2.0 XML, validate it, and refine it when validation fails.
+- Adds an optional knowledge-grounded, requirement-aware BPMN review report for research experiments.
 - Can save extracted BPMN XML directly to a `.bpmn` file from the CLI.
 
 ## Architecture
@@ -32,6 +33,14 @@ For BPMN-oriented prompts, the supervisor is instructed to run this sequence:
 4. `bpmn_refiner` and `bpmn_validator` again when needed, up to 3 refinement rounds
 
 The final BPMN response should include a short summary, assumptions, warnings, and BPMN XML.
+
+### Requirement-Aware Research Review (Optional)
+
+For BPMN prompts, you can enable a deterministic review layer that:
+
+- Extracts requirement signals (actors, exceptions, rejection, SLA/timer, escalation, resubmission).
+- Checks BPMN structure and rule conformance with a built-in knowledge base.
+- Produces a traceable JSON report with coverage, rule checks, score, and improvement actions.
 
 See the sequence diagram in [docs/sequence-diagram.md](docs/sequence-diagram.md).
 
@@ -187,6 +196,26 @@ python src/main.py "Create a BPMN flow for expense approval." --save-bpmn output
 ```
 
 If the provided path has no `.bpmn` suffix, the CLI adds it automatically.
+
+### Generate Requirement-Aware Review Report
+
+Print BPMN XML with an inline research report:
+
+```bash
+python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลาพร้อมเส้นทางเอกสารไม่ครบและ SLA" --research-review
+```
+
+Save the report as JSON:
+
+```bash
+python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลาพร้อมเส้นทางเอกสารไม่ครบและ SLA" --save-bpmn outputs/leave-approval.bpmn --save-review outputs/leave-approval-review.json
+```
+
+Enable both terminal report and saved JSON:
+
+```bash
+python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลาพร้อมเส้นทางเอกสารไม่ครบและ SLA" --research-review --save-review outputs/leave-approval-review.json
+```
 
 ## Output Behavior
 
