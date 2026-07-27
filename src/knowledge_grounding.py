@@ -30,6 +30,13 @@ _RULES: tuple[KnowledgeRule, ...] = (
         check_hint="Build a node ID set, then verify sourceRef and targetRef in each sequenceFlow.",
     ),
     KnowledgeRule(
+        rule_id="KG-FLOW-DIRECTION",
+        title="Flow Direction Compliance",
+        description="Sequence-flow edges should follow the configured visual direction policy.",
+        rationale="Consistent direction improves readability and reduces interpretation errors.",
+        check_hint="Compare first and last waypoints of each BPMNEdge against expected direction.",
+    ),
+    KnowledgeRule(
         rule_id="KG-SWIMLANE",
         title="Swimlane Collaboration Structure",
         description="Requirement-level collaborative processes should include collaboration, participant, and lanes.",

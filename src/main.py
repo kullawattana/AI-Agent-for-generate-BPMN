@@ -13,6 +13,7 @@ from bpmn_pipeline import (
     is_bpmn_request,
     run_bpmn_pipeline,
 )
+from bpmn_renderer import FlowDirection
 from bpmn_normalizer import normalize_bpmn_xml
 from dotenv import load_dotenv
 from llm import DEFAULT_MODELS, LLMProvider, SUPPORTED_PROVIDERS, require_provider_config
@@ -49,6 +50,12 @@ def main() -> None:
         choices=("never", "auto", "always"),
         default="auto",
         help="Fallback behavior when the AI output is not usable BPMN XML",
+    )
+    parser.add_argument(
+        "--flow-direction",
+        choices=("left-to-right", "right-to-left"),
+        default="left-to-right",
+        help="Preferred BPMN visual flow direction for deterministic rendering and review.",
     )
     parser.add_argument("--quiet", action="store_true", help="Disable verbose agent logs")
     parser.add_argument(
@@ -87,6 +94,7 @@ def main() -> None:
     bpmn_request = is_bpmn_request(user_task)
     bpmn_complexity = cast(BPMNComplexity, args.bpmn_complexity)
     bpmn_fallback = cast(BPMNFallbackMode, args.bpmn_fallback)
+    flow_direction = cast(FlowDirection, args.flow_direction)
     if bpmn_request:
         output = run_bpmn_pipeline(
             task=user_task,
@@ -95,6 +103,7 @@ def main() -> None:
             temperature=args.temperature,
             complexity=bpmn_complexity,
             fallback=bpmn_fallback,
+            direction=flow_direction,
         )
     else:
         supervisor = build_supervisor(
@@ -116,7 +125,9 @@ def main() -> None:
         bpmn_xml = normalize_bpmn_xml(bpmn_xml)
 
     if bpmn_request and not bpmn_xml and bpmn_fallback == "auto":
-        bpmn_xml = normalize_bpmn_xml(build_fallback_bpmn_xml(user_task, bpmn_complexity))
+        bpmn_xml = normalize_bpmn_xml(
+            build_fallback_bpmn_xml(user_task, bpmn_complexity, flow_direction)
+        )
 
     if args.save_bpmn and not bpmn_xml:
         debug_hint = f" Raw model output was saved to {args.debug_output}." if args.debug_output else ""
@@ -141,6 +152,7 @@ def main() -> None:
             requirement_text=user_task,
             bpmn_xml=bpmn_xml,
             complexity=bpmn_complexity,
+            expected_direction=flow_direction,
         )
         if args.save_review:
             review_path = Path(args.save_review)

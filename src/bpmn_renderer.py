@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, Literal
 from xml.sax.saxutils import escape
 
 from bpmn_normalizer import normalize_bpmn_xml
 
+FlowDirection = Literal["left-to-right", "right-to-left"]
 
-def render_bpmn_from_spec(spec_text: str, fallback_task: str) -> str | None:
+
+def render_bpmn_from_spec(
+    spec_text: str,
+    fallback_task: str,
+    direction: FlowDirection = "left-to-right",
+) -> str | None:
     """Render valid BPMN swimlane XML from an AI-generated process spec."""
 
     spec = _extract_json_object(spec_text)
@@ -30,7 +36,7 @@ def render_bpmn_from_spec(spec_text: str, fallback_task: str) -> str | None:
     for node in nodes:
         lane_refs.setdefault(node["lane"], []).append(node["id"])
 
-    xml = _render_xml(process_id, process_name, lanes, lane_refs, nodes, flow_ids)
+    xml = _render_xml(process_id, process_name, lanes, lane_refs, nodes, flow_ids, direction)
     return normalize_bpmn_xml(xml)
 
 
@@ -132,6 +138,7 @@ def _render_xml(
     lane_refs: dict[str, list[str]],
     nodes: list[dict[str, str]],
     flow_ids: list[str],
+    direction: FlowDirection,
 ) -> str:
     lane_xml = "\n".join(_render_lane(index, lane, lane_refs.get(lane, [])) for index, lane in enumerate(lanes))
     node_xml = "\n".join(_render_node(index, node, nodes, flow_ids) for index, node in enumerate(nodes))
@@ -139,7 +146,7 @@ def _render_xml(
         f'    <bpmn:sequenceFlow id="{flow_id}" sourceRef="{nodes[index]["id"]}" targetRef="{nodes[index + 1]["id"]}"/>'
         for index, flow_id in enumerate(flow_ids)
     )
-    di_xml = _render_di(process_id, lanes, nodes, flow_ids)
+    di_xml = _render_di(process_id, lanes, nodes, flow_ids, direction)
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -177,7 +184,13 @@ def _render_node(index: int, node: dict[str, str], nodes: list[dict[str, str]], 
     </bpmn:{tag}>"""
 
 
-def _render_di(process_id: str, lanes: list[str], nodes: list[dict[str, str]], flow_ids: list[str]) -> str:
+def _render_di(
+    process_id: str,
+    lanes: list[str],
+    nodes: list[dict[str, str]],
+    flow_ids: list[str],
+    direction: FlowDirection,
+) -> str:
     lane_height = 150
     top = 60
     left = 100
@@ -186,7 +199,10 @@ def _render_di(process_id: str, lanes: list[str], nodes: list[dict[str, str]], f
     positions: dict[str, tuple[int, int, int, int]] = {}
     for index, node in enumerate(nodes):
         lane_y = top + lane_index.get(node["lane"], 0) * lane_height
-        x = left + 120 + index * 180
+        if direction == "right-to-left":
+            x = left + width - 180 - index * 180
+        else:
+            x = left + 120 + index * 180
         if node["type"] in ("startEvent", "endEvent"):
             positions[node["id"]] = (x, lane_y + 57, 36, 36)
         elif node["type"] == "exclusiveGateway":
@@ -206,7 +222,10 @@ def _render_di(process_id: str, lanes: list[str], nodes: list[dict[str, str]], f
         f"</bpmndi:BPMNShape>"
         for node_id, (x, y, w, h) in positions.items()
     )
-    edge_shapes = "\n".join(_render_edge(flow_id, nodes[index]["id"], nodes[index + 1]["id"], positions) for index, flow_id in enumerate(flow_ids))
+    edge_shapes = "\n".join(
+        _render_edge(flow_id, nodes[index]["id"], nodes[index + 1]["id"], positions, direction)
+        for index, flow_id in enumerate(flow_ids)
+    )
     height = len(lanes) * lane_height
     return f"""  <bpmndi:BPMNDiagram id="diagram_{process_id}">
     <bpmndi:BPMNPlane id="plane_{process_id}" bpmnElement="collaboration_{process_id}">
@@ -218,11 +237,21 @@ def _render_di(process_id: str, lanes: list[str], nodes: list[dict[str, str]], f
   </bpmndi:BPMNDiagram>"""
 
 
-def _render_edge(flow_id: str, source_id: str, target_id: str, positions: dict[str, tuple[int, int, int, int]]) -> str:
+def _render_edge(
+    flow_id: str,
+    source_id: str,
+    target_id: str,
+    positions: dict[str, tuple[int, int, int, int]],
+    direction: FlowDirection,
+) -> str:
     sx, sy, sw, sh = positions[source_id]
     tx, ty, _tw, th = positions[target_id]
-    start = (sx + sw, sy + sh // 2)
-    end = (tx, ty + th // 2)
+    if direction == "right-to-left":
+        start = (sx, sy + sh // 2)
+        end = (tx + _tw, ty + th // 2)
+    else:
+        start = (sx + sw, sy + sh // 2)
+        end = (tx, ty + th // 2)
     mid_x = (start[0] + end[0]) // 2
     return (
         f'      <bpmndi:BPMNEdge id="edge_{flow_id}" bpmnElement="{flow_id}">'

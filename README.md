@@ -217,6 +217,17 @@ Enable both terminal report and saved JSON:
 python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลาพร้อมเส้นทางเอกสารไม่ครบและ SLA" --research-review --save-review outputs/leave-approval-review.json
 ```
 
+### Control Flow Direction Policy
+
+Set deterministic flow direction during rendering and verify it in review metrics:
+
+```bash
+python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลา" --flow-direction left-to-right --research-review
+python src/main.py "ออกแบบ BPMN กระบวนการอนุมัติใบลา" --flow-direction right-to-left --research-review
+```
+
+The review JSON now includes `model_metrics.direction_compliance_rate` and rule check `KG-FLOW-DIRECTION`.
+
 ## Output Behavior
 
 - Non-BPMN requests return the supervisor's synthesized text response.

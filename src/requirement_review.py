@@ -10,6 +10,10 @@ from knowledge_grounding import get_bpmn_review_knowledge
 
 
 BPMN_NS = {"bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
+DI_NS = {
+    "bpmndi": "http://www.omg.org/spec/BPMN/20100524/DI",
+    "di": "http://www.omg.org/spec/DD/20100524/DI",
+}
 
 
 @dataclass(frozen=True)
@@ -57,7 +61,12 @@ KEYWORD_GROUPS = {
 }
 
 
-def generate_requirement_review(requirement_text: str, bpmn_xml: str, complexity: str) -> dict[str, Any]:
+def generate_requirement_review(
+    requirement_text: str,
+    bpmn_xml: str,
+    complexity: str,
+    expected_direction: str = "left-to-right",
+) -> dict[str, Any]:
     """Create a requirement-aware BPMN review report for research and quality tracking."""
 
     parsed = _parse_bpmn(bpmn_xml)
@@ -80,6 +89,7 @@ def generate_requirement_review(requirement_text: str, bpmn_xml: str, complexity
     rule_checks = [
         _check_start_end(parsed),
         _check_flow_references(parsed),
+        _check_direction_compliance(parsed, expected_direction),
         _check_swimlane_structure(parsed, complexity),
         _check_gateway_branch_names(parsed),
         _check_optional_signal("KG-EXCEPTION", signal_hits, "exception_missing_data", _detect_exception_path(parsed)),
@@ -111,6 +121,7 @@ def generate_requirement_review(requirement_text: str, bpmn_xml: str, complexity
             "tasks": parsed["task_count"],
             "gateways": parsed["gateway_count"],
             "sequence_flows": parsed["flow_count"],
+            "direction_compliance_rate": parsed["direction_compliance_rate"],
         },
         "requirement_items": requirement_eval,
         "rule_checks": rule_checks,
@@ -167,6 +178,7 @@ def _parse_bpmn(xml_text: str) -> dict[str, Any]:
 
     lanes = root.findall(".//bpmn:lane", BPMN_NS)
     lane_names = [((lane.get("name") or "").strip().lower()) for lane in lanes]
+    edge_vectors = _extract_edge_vectors(root)
 
     return {
         "parse_ok": True,
@@ -184,7 +196,35 @@ def _parse_bpmn(xml_text: str) -> dict[str, Any]:
         "has_participant": root.find(".//bpmn:participant", BPMN_NS) is not None,
         "has_lane_set": root.find(".//bpmn:laneSet", BPMN_NS) is not None,
         "timer_count": len(root.findall(".//bpmn:timerEventDefinition", BPMN_NS)),
+        "edge_vectors": edge_vectors,
+        "direction_compliance_rate": 0.0,
     }
+
+
+def _extract_edge_vectors(root: ET.Element) -> list[dict[str, Any]]:
+    vectors: list[dict[str, Any]] = []
+    for edge in root.findall(".//bpmndi:BPMNEdge", DI_NS):
+        flow_id = (edge.get("bpmnElement") or "").strip()
+        waypoints = edge.findall("di:waypoint", DI_NS)
+        if len(waypoints) < 2:
+            continue
+        first = waypoints[0]
+        last = waypoints[-1]
+        try:
+            x1 = float(first.get("x", "0"))
+            y1 = float(first.get("y", "0"))
+            x2 = float(last.get("x", "0"))
+            y2 = float(last.get("y", "0"))
+        except ValueError:
+            continue
+        vectors.append(
+            {
+                "flow_id": flow_id,
+                "dx": x2 - x1,
+                "dy": y2 - y1,
+            }
+        )
+    return vectors
 
 
 def _requirement_items(text: str) -> list[dict[str, str]]:
@@ -261,6 +301,55 @@ def _check_flow_references(parsed: dict[str, Any]) -> dict[str, Any]:
         "passed": passed,
         "evidence": "all sequenceFlow references resolve" if passed else f"unresolved flows: {', '.join(unresolved)}",
         "notes": "" if passed else "Fix sourceRef/targetRef to point to existing node IDs.",
+    }
+
+
+def _check_direction_compliance(parsed: dict[str, Any], expected_direction: str) -> dict[str, Any]:
+    vectors: list[dict[str, Any]] = parsed.get("edge_vectors", [])
+    if not vectors:
+        parsed["direction_compliance_rate"] = 0.0
+        return {
+            "rule_id": "KG-FLOW-DIRECTION",
+            "required": True,
+            "passed": False,
+            "evidence": "No BPMN DI edge waypoints found",
+            "notes": "Add BPMNEdge waypoints so direction policy can be verified.",
+        }
+
+    tolerance = 1.0
+    loop_pattern = re.compile(r"resubmit|rework|loop|back|more_info", flags=re.IGNORECASE)
+    directional_vectors = [
+        edge
+        for edge in vectors
+        if abs(float(edge["dx"])) > tolerance and not loop_pattern.search(str(edge.get("flow_id", "")))
+    ]
+
+    if not directional_vectors:
+        parsed["direction_compliance_rate"] = 0.0
+        return {
+            "rule_id": "KG-FLOW-DIRECTION",
+            "required": True,
+            "passed": False,
+            "evidence": "No directional edges available for policy check",
+            "notes": "Ensure BPMN DI edges contain horizontal movement for main process flow.",
+        }
+
+    if expected_direction == "right-to-left":
+        compliant = [float(edge["dx"]) < -tolerance for edge in directional_vectors]
+    else:
+        compliant = [float(edge["dx"]) > tolerance for edge in directional_vectors]
+
+    hit = sum(1 for ok in compliant if ok)
+    total = len(compliant)
+    rate = hit / total if total else 0.0
+    parsed["direction_compliance_rate"] = round(rate, 4)
+    passed = rate >= 0.9
+    return {
+        "rule_id": "KG-FLOW-DIRECTION",
+        "required": True,
+        "passed": passed,
+        "evidence": f"expected={expected_direction}, compliant_edges={hit}/{total}, rate={rate:.2f}",
+        "notes": "" if passed else "Re-route BPMNEdge waypoints to follow the configured direction policy.",
     }
 
 
