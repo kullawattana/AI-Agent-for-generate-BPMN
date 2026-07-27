@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 from typing import cast
@@ -15,6 +16,7 @@ from bpmn_pipeline import (
 from bpmn_normalizer import normalize_bpmn_xml
 from dotenv import load_dotenv
 from llm import DEFAULT_MODELS, LLMProvider, SUPPORTED_PROVIDERS, require_provider_config
+from requirement_review import generate_requirement_review
 from supervisor import build_supervisor, extract_bpmn_xml, extract_final_output
 
 
@@ -60,6 +62,18 @@ def main() -> None:
         "--debug-output",
         default=None,
         help="Write raw model output to this file when BPMN XML cannot be extracted.",
+    )
+    parser.add_argument(
+        "--research-review",
+        action="store_true",
+        help="Generate requirement-aware BPMN review report (knowledge-grounded).",
+    )
+    parser.add_argument(
+        "--save-review",
+        nargs="?",
+        const="review.json",
+        default=None,
+        help="Save requirement-aware review report to JSON (default: review.json).",
     )
     args = parser.parse_args()
 
@@ -120,9 +134,37 @@ def main() -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(bpmn_xml, encoding="utf-8")
         print(f"Saved BPMN XML to {output_path}")
+
+    review_report: dict[str, object] | None = None
+    if bpmn_request and bpmn_xml and (args.research_review or args.save_review):
+        review_report = generate_requirement_review(
+            requirement_text=user_task,
+            bpmn_xml=bpmn_xml,
+            complexity=bpmn_complexity,
+        )
+        if args.save_review:
+            review_path = Path(args.save_review)
+            if review_path.suffix.lower() != ".json":
+                review_path = review_path.with_suffix(".json")
+            review_path.parent.mkdir(parents=True, exist_ok=True)
+            review_path.write_text(
+                json.dumps(review_report, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            print(f"Saved requirement-aware review to {review_path}")
+
+    if args.save_bpmn:
         return
 
-    print(bpmn_xml if bpmn_xml else output)
+    final_output = bpmn_xml if bpmn_xml else output
+    if review_report and args.research_review:
+        final_output = (
+            f"{final_output}\n\n"
+            "Requirement-aware review report:\n"
+            f"{json.dumps(review_report, indent=2, ensure_ascii=False)}"
+        )
+
+    print(final_output)
 
 
 if __name__ == "__main__":
